@@ -5,6 +5,9 @@ import { CallToolRequestSchema, ErrorCode, ListToolsRequestSchema, McpError, } f
 import { spawn } from 'child_process';
 
 class FluxServer {
+    private server: Server;
+    private fluxPath: string;
+
     constructor() {
         this.server = new Server({
             name: 'flux-server',
@@ -18,14 +21,14 @@ class FluxServer {
         this.fluxPath = process.env.FLUX_PATH || '/Users/speed/CascadeProjects/flux';
         this.setupToolHandlers();
         // Error handling
-        this.server.onerror = (error) => console.error('[MCP Error]', error);
+        this.server.onerror = (error: Error) => console.error('[MCP Error]', error);
         process.on('SIGINT', async () => {
             await this.server.close();
             process.exit(0);
         });
     }
 
-    async runPythonCommand(args) {
+    async runPythonCommand(args: string[]): Promise<string> {
         return new Promise((resolve, reject) => {
             // Use python from virtual environment if available
             const pythonPath = process.env.VIRTUAL_ENV ? 
@@ -218,11 +221,12 @@ class FluxServer {
             ],
         }));
 
-        this.server.setRequestHandler(CallToolRequestSchema, async (request) => {
+        this.server.setRequestHandler(CallToolRequestSchema, async (request: any) => {
             try {
                 switch (request.params.name) {
                     case 'generate': {
-                        const args = request.params.arguments;
+                        const args = request.params.arguments as any;
+                        if (!args) throw new Error('Missing arguments');
                         const cmdArgs = ['generate'];
                         cmdArgs.push('--prompt', args.prompt);
                         if (args.model) cmdArgs.push('--model', args.model);
@@ -236,7 +240,8 @@ class FluxServer {
                         };
                     }
                     case 'img2img': {
-                        const args = request.params.arguments;
+                        const args = request.params.arguments as any;
+                        if (!args) throw new Error('Missing arguments');
                         const cmdArgs = ['img2img'];
                         cmdArgs.push('--image', args.image);
                         cmdArgs.push('--prompt', args.prompt);
@@ -252,7 +257,8 @@ class FluxServer {
                         };
                     }
                     case 'inpaint': {
-                        const args = request.params.arguments;
+                        const args = request.params.arguments as any;
+                        if (!args) throw new Error('Missing arguments');
                         const cmdArgs = ['inpaint'];
                         cmdArgs.push('--image', args.image);
                         cmdArgs.push('--prompt', args.prompt);
@@ -265,7 +271,8 @@ class FluxServer {
                         };
                     }
                     case 'control': {
-                        const args = request.params.arguments;
+                        const args = request.params.arguments as any;
+                        if (!args) throw new Error('Missing arguments');
                         const cmdArgs = ['control'];
                         cmdArgs.push('--type', args.type);
                         cmdArgs.push('--image', args.image);
